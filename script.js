@@ -39,16 +39,27 @@ window.addEventListener('scroll', () => {
     }
 });
 
-// Scroll animations
+// Enhanced scroll animations with parallax effect
 const observerOptions = {
     threshold: 0.1,
     rootMargin: '0px 0px -50px 0px'
 };
 
 const observer = new IntersectionObserver((entries) => {
-    entries.forEach((entry) => {
+    entries.forEach(entry => {
         if (entry.isIntersecting) {
             entry.target.classList.add('visible');
+            
+            // Add staggered animation for project cards
+            if (entry.target.classList.contains('project-card')) {
+                const cards = document.querySelectorAll('.project-card');
+                cards.forEach((card, index) => {
+                    setTimeout(() => {
+                        card.style.animationDelay = `${index * 0.2}s`;
+                    }, 100);
+                });
+            }
+            
             observer.unobserve(entry.target);
         }
     });
@@ -57,47 +68,77 @@ const observer = new IntersectionObserver((entries) => {
 });
 
 // Add fade-in class to elements and observe them
-document.addEventListener('DOMContentLoaded', () => {
-    const elementsToAnimate = document.querySelectorAll('.section-header, .about-content, .project-card, .contact-content');
+window.addEventListener('DOMContentLoaded', () => {
+    const elementsToAnimate = document.querySelectorAll('.section-header, .about-content, .skill-category, .project-card, .contact-content');
     
     elementsToAnimate.forEach(el => {
         el.classList.add('fade-in');
         observer.observe(el);
     });
+    
+    // Initialize typewriter effect
+    initTypewriter();
+    
+    // Initialize project card click events
+    initProjectCardClicks();
+    
+    // Initialize creative mouse effect
+    initCreativeMouseEffect();
 });
 
-// Typing effect for hero title
-function typeWriter(element, text, speed = 100) {
-    let i = 0;
-    element.innerHTML = '';
+// Word-by-word typewriter effect for .typewriter .word spans
+function initTypewriter() {
+    const typewriter = document.querySelector('.typewriter');
+    if (!typewriter) return;
     
-    function type() {
-        if (i < text.length) {
-            element.innerHTML += text.charAt(i);
-            i++;
-            setTimeout(type, speed);
+    const words = typewriter.querySelectorAll('.word');
+    let currentWordIndex = 0;
+    
+    function typeWord() {
+        if (currentWordIndex < words.length) {
+            const word = words[currentWordIndex];
+            const text = word.getAttribute('data-text');
+            
+            word.style.opacity = '1';
+            word.style.transform = 'translateY(0)';
+            word.textContent = text;
+            
+            currentWordIndex++;
+            setTimeout(typeWord, 500);
         }
     }
-    type();
+    
+    // Start typing after a short delay
+    setTimeout(typeWord, 1000);
 }
 
-// Initialize typing effect when page loads
-window.addEventListener('load', () => {
-    const heroTitle = document.querySelector('.hero-title');
-    if (heroTitle) {
-        const originalText = heroTitle.innerHTML;
-        typeWriter(heroTitle, originalText, 50);
-    }
-});
+// Project card click functionality
+function initProjectCardClicks() {
+    const projectCards = document.querySelectorAll('.project-card');
+    
+    projectCards.forEach(card => {
+        card.addEventListener('click', (e) => {
+            // Don't trigger if clicking on the link directly
+            if (e.target.tagName === 'A' || e.target.closest('a')) {
+                return;
+            }
+            
+            // Find the link within the card and click it
+            const link = card.querySelector('a');
+            if (link) {
+                link.click();
+            }
+        });
+    });
+}
 
-// Form submission handling
+// Simple form submission handling
 const contactForm = document.querySelector('.contact-form form');
 if (contactForm) {
     contactForm.addEventListener('submit', (e) => {
         e.preventDefault();
         
         // Get form data
-        const formData = new FormData(contactForm);
         const name = contactForm.querySelector('input[type="text"]').value;
         const email = contactForm.querySelector('input[type="email"]').value;
         const subject = contactForm.querySelector('input[placeholder="Subject"]').value;
@@ -105,234 +146,109 @@ if (contactForm) {
         
         // Simple validation
         if (!name || !email || !subject || !message) {
-            showNotification('Please fill in all fields', 'error');
+            alert('Please fill in all fields');
             return;
         }
-        
+
         // Email validation
         const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
         if (!emailRegex.test(email)) {
-            showNotification('Please enter a valid email address', 'error');
+            alert('Please enter a valid email address');
             return;
         }
         
         // Simulate form submission
-        showNotification('Message sent successfully! I\'ll get back to you soon.', 'success');
-        contactForm.reset();
-    });
-}
-
-// Notification system
-function showNotification(message, type = 'info') {
-    // Remove existing notifications
-    const existingNotification = document.querySelector('.notification');
-    if (existingNotification) {
-        existingNotification.remove();
-    }
-    
-    // Create notification element
-    const notification = document.createElement('div');
-    notification.className = `notification notification-${type}`;
-    notification.innerHTML = `
-        <div class="notification-content">
-            <span class="notification-message">${message}</span>
-            <button class="notification-close">&times;</button>
-        </div>
-    `;
-    
-    // Add styles
-    notification.style.cssText = `
-        position: fixed;
-        top: 100px;
-        right: 20px;
-        background: ${type === 'success' ? '#4CAF50' : type === 'error' ? '#f44336' : '#2196F3'};
-        color: white;
-        padding: 1rem 1.5rem;
-        border-radius: 8px;
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
-        z-index: 10000;
-        transform: translateX(400px);
-        transition: transform 0.3s ease;
-        max-width: 300px;
-    `;
-    
-    // Add to page
-    document.body.appendChild(notification);
-    
-    // Animate in
-    setTimeout(() => {
-        notification.style.transform = 'translateX(0)';
-    }, 100);
-    
-    // Close button functionality
-    const closeBtn = notification.querySelector('.notification-close');
-    closeBtn.addEventListener('click', () => {
-        notification.style.transform = 'translateX(400px)';
-        setTimeout(() => notification.remove(), 300);
-    });
-    
-    // Auto remove after 5 seconds
-    setTimeout(() => {
-        if (notification.parentNode) {
-            notification.style.transform = 'translateX(400px)';
-            setTimeout(() => notification.remove(), 300);
-        }
-    }, 5000);
-}
-
-// Counter animation for stats
-function animateCounters() {
-    const counters = document.querySelectorAll('.stat-number');
-    
-    counters.forEach(counter => {
-        const target = parseInt(counter.textContent);
-        const increment = target / 100;
-        let current = 0;
+        const submitBtn = contactForm.querySelector('button[type="submit"]');
+        const originalText = submitBtn.textContent;
+        submitBtn.textContent = 'Sending...';
+        submitBtn.disabled = true;
         
-        const updateCounter = () => {
-            if (current < target) {
-                current += increment;
-                counter.textContent = Math.ceil(current) + (counter.textContent.includes('+') ? '+' : '') + 
-                                    (counter.textContent.includes('%') ? '%' : '');
-                requestAnimationFrame(updateCounter);
-            } else {
-                counter.textContent = target + (counter.textContent.includes('+') ? '+' : '') + 
-                                    (counter.textContent.includes('%') ? '%' : '');
-            }
-        };
+        setTimeout(() => {
+            alert('Message sent successfully! I\'ll get back to you soon.');
+            contactForm.reset();
+            submitBtn.textContent = originalText;
+            submitBtn.disabled = false;
+        }, 2000);
+    });
+}
+
+// Creative mouse effect
+function initCreativeMouseEffect() {
+    // Create cursor elements
+    const cursorDot = document.createElement('div');
+    const cursorRing = document.createElement('div');
+    const cursorParticles = document.createElement('div');
+    
+    cursorDot.className = 'cursor-dot';
+    cursorRing.className = 'cursor-ring';
+    cursorParticles.className = 'cursor-particles';
+    
+    document.body.appendChild(cursorDot);
+    document.body.appendChild(cursorRing);
+    document.body.appendChild(cursorParticles);
+    
+    let mouseX = 0;
+    let mouseY = 0;
+    let isMoving = false;
+    
+    // Mouse move event
+    document.addEventListener('mousemove', (e) => {
+        mouseX = e.clientX;
+        mouseY = e.clientY;
+        isMoving = true;
         
-        updateCounter();
-    });
-}
-
-// Trigger counter animation when about section is visible
-const aboutSection = document.querySelector('.about');
-const aboutObserver = new IntersectionObserver((entries) => {
-    entries.forEach(entry => {
-        if (entry.isIntersecting) {
-            animateCounters();
-            aboutObserver.unobserve(entry.target);
+        // Update dot position (instant)
+        cursorDot.style.left = mouseX + 'px';
+        cursorDot.style.top = mouseY + 'px';
+        
+        // Update ring position with delay
+        setTimeout(() => {
+            cursorRing.style.left = mouseX + 'px';
+            cursorRing.style.top = mouseY + 'px';
+        }, 50);
+        
+        // Create particle trail
+        if (isMoving) {
+            createParticle(mouseX, mouseY);
         }
     });
-}, { threshold: 0.5 });
-
-if (aboutSection) {
-    aboutObserver.observe(aboutSection);
-}
-
-// Add loading animation
-window.addEventListener('load', () => {
-    document.body.style.opacity = '0';
-    document.body.style.transition = 'opacity 0.5s ease';
     
-    setTimeout(() => {
-        document.body.style.opacity = '1';
-    }, 100);
-});
-
-// Add cursor trail effect
-let mouseX = 0;
-let mouseY = 0;
-let cursorTrail = [];
-
-document.addEventListener('mousemove', (e) => {
-    mouseX = e.clientX;
-    mouseY = e.clientY;
-    
-    // Create trail element
-    const trail = document.createElement('div');
-    trail.style.cssText = `
-        position: fixed;
-        width: 4px;
-        height: 4px;
-        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-        border-radius: 50%;
-        pointer-events: none;
-        z-index: 9999;
-        left: ${mouseX}px;
-        top: ${mouseY}px;
-        opacity: 0.7;
-    `;
-    
-    document.body.appendChild(trail);
-    cursorTrail.push(trail);
-    
-    // Remove trail elements after animation
-    setTimeout(() => {
-        if (trail.parentNode) {
-            trail.style.opacity = '0';
-            trail.style.transform = 'scale(0)';
-            setTimeout(() => {
-                if (trail.parentNode) {
-                    trail.remove();
-                }
-            }, 300);
-        }
-    }, 100);
-    
-    // Limit trail elements
-    if (cursorTrail.length > 10) {
-        const oldTrail = cursorTrail.shift();
-        if (oldTrail.parentNode) {
-            oldTrail.remove();
-        }
+    // Create particle trail
+    function createParticle(x, y) {
+        const particle = document.createElement('div');
+        particle.className = 'cursor-particle';
+        particle.style.left = x + 'px';
+        particle.style.top = y + 'px';
+        cursorParticles.appendChild(particle);
+        
+        setTimeout(() => {
+            particle.remove();
+        }, 1000);
     }
-});
-
-// Add scroll progress indicator
-const progressBar = document.createElement('div');
-progressBar.style.cssText = `
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 0%;
-    height: 3px;
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-    z-index: 10001;
-    transition: width 0.1s ease;
-`;
-document.body.appendChild(progressBar);
-
-window.addEventListener('scroll', () => {
-    const scrollTop = window.pageYOffset;
-    const docHeight = document.body.offsetHeight - window.innerHeight;
-    const scrollPercent = (scrollTop / docHeight) * 100;
-    progressBar.style.width = scrollPercent + '%';
-});
-
-// Add keyboard navigation
-document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') {
-        // Close mobile menu
-        hamburger.classList.remove('active');
-        navMenu.classList.remove('active');
-    }
-});
-
-// Performance optimization: Throttle scroll events
-function throttle(func, limit) {
-    let inThrottle;
-    return function() {
-        const args = arguments;
-        const context = this;
-        if (!inThrottle) {
-            func.apply(context, args);
-            inThrottle = true;
-            setTimeout(() => inThrottle = false, limit);
-        }
-    }
-}
-
-// Apply throttling to scroll events
-window.addEventListener('scroll', throttle(() => {
-    // Scroll-based animations and effects
-}, 16)); // ~60fps 
-
-// Add initial animation states to CSS (or do it here via JS)
-// Let's assume the fade-in class handles this, but we need to add it to the new elements.
-
-window.addEventListener('load', () => {
-    document.querySelectorAll('.about-intro-elegant, .philosophy-card-elegant').forEach(el => {
-        el.classList.add('fade-in');
+    
+    // Interactive elements effects
+    const interactiveElements = document.querySelectorAll('a, button, .btn, .nav-link, .project-card, .social-link, .tag, input, textarea');
+    
+    interactiveElements.forEach(el => {
+        el.addEventListener('mouseenter', () => {
+            cursorDot.style.transform = 'translate(-50%, -50%) scale(2)';
+            cursorRing.style.transform = 'translate(-50%, -50%) scale(1.5)';
+            cursorRing.style.borderColor = '#764ba2';
+            cursorDot.style.background = '#764ba2';
+        });
+        
+        el.addEventListener('mouseleave', () => {
+            cursorDot.style.transform = 'translate(-50%, -50%) scale(1)';
+            cursorRing.style.transform = 'translate(-50%, -50%) scale(1)';
+            cursorRing.style.borderColor = '#fff';
+            cursorDot.style.background = '#667eea';
+        });
     });
-}); 
+    
+    // Hide on mobile
+    if ('ontouchstart' in window || navigator.maxTouchPoints) {
+        cursorDot.style.display = 'none';
+        cursorRing.style.display = 'none';
+        cursorParticles.style.display = 'none';
+    }
+}
